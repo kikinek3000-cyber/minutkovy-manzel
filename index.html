@@ -602,7 +602,11 @@
             Napiš mi!
         </h2>
 
-        <form id="contact-form" class="space-y-6 relative z-10">
+        <form id="contact-form" class="space-y-6 relative z-10" action="https://api.web3forms.com/submit" method="POST">
+            <input type="hidden" name="access_key" value="7725befd-80aa-4809-98f3-830c1dd83610">
+            <input type="hidden" name="subject" value="Nová zpráva z webu Minutkový Manžel">
+            <input type="hidden" name="from_name" value="Web Minutkový Manžel">
+            <input type="checkbox" name="botcheck" class="hidden" style="display: none;">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-stretch">
                 <!-- Levý sloupec: Text + Email + Jídlo/DIY -->
                 <div class="md:col-span-5 flex flex-col justify-between space-y-6">
@@ -642,6 +646,12 @@
             style="font-size: 14px;">
             Zpráva byla úspěšně odeslána! Ozvu se vám co nejdříve.
         </div>
+
+        <div id="form-error"
+            class="hidden mt-6 p-4 bg-red-100 border-2 border-red-800 rounded-xl text-center font-bold font-dm-sans-12 text-red-800 relative z-10"
+            style="font-size: 14px;">
+            Zprávu se nepodařilo odeslat. Zkuste to prosím znovu, nebo napište přímo na e-mail.
+        </div>
     </section>
 
     <script>
@@ -652,10 +662,34 @@
         let currentLightboxGroup = [];
         let currentLightboxIndex = 0;
 
-        form.addEventListener('submit', (e) => {
+        const errorBox = document.getElementById('form-error');
+
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            successBox.classList.remove('hidden');
-            form.reset();
+            successBox.classList.add('hidden');
+            errorBox.classList.add('hidden');
+            const button = form.querySelector('button[type="submit"]');
+            const originalText = button.textContent;
+            button.disabled = true;
+            button.textContent = 'Odesílám…';
+            try {
+                const response = await fetch('https://api.web3forms.com/submit', {
+                    method: 'POST',
+                    body: new FormData(form)
+                });
+                const data = await response.json();
+                if (data.success) {
+                    successBox.classList.remove('hidden');
+                    form.reset();
+                } else {
+                    errorBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorBox.classList.remove('hidden');
+            } finally {
+                button.disabled = false;
+                button.textContent = originalText;
+            }
         });
 
         // Carousel scroll helper function
